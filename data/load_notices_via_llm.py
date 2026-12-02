@@ -76,8 +76,16 @@ def load_notices_via_llm(db) -> dict[str, Any]:
         if not get_drive(db, drive_id):
             create_drive(db, drive_id=drive_id, company_name=item["company"])
 
+        if "image_path" in item:
+            # Real OCR call, not pre-transcribed text (see extraction/ocr_client.py).
+            from extraction.ocr_client import extract_text_from_image
+            image_bytes = (DATA_DIR.parent / item["image_path"]).read_bytes()
+            notice_text = extract_text_from_image(image_bytes)
+        else:
+            notice_text = item["text"]
+
         facts, low_confidence_items = extract_with_confidence(
-            notice_text=item["text"],
+            notice_text=notice_text,
             source_id=source_id,
             source_type=SourceType(item["source_type"]),
             timestamp=date_parser.parse(item["timestamp"]),
